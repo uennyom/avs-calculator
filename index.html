@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AVS判定ツール</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", "Yu Gothic", sans-serif;
+      margin: 0;
+      padding: 8px 20px;
+      background: #f5f7fa;
+      color: #222;
+    }
+
+    .container { max-width: 100%; padding: 0; }
+
+    h1 {
+      font-size: 57px;
+      margin: 0 0 6px 0;
+      color: #1a3a5c;
+    }
+    .subtitle {
+      color: #667;
+      font-size: 36px;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    /* カード */
+    .card {
+      background: #fff;
+      border-radius: 6px;
+      padding: 16px 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      margin-bottom: 8px;
+    }
+    .card h2 {
+      font-size: 44px;
+      margin: 0 0 12px 0;
+      color: #1a3a5c;
+      border-left: 4px solid #2c6ba0;
+      padding-left: 10px;
+    }
+
+    /* フェーズセクション */
+    .phase-section {
+      border-radius: 6px;
+      padding: 12px 8px;
+      margin-bottom: 10px;
+      border: 1px solid;
+    }
+    .phase-section.pre-phase  { background: #f6f7f9; border-color: #dde2e8; }
+    .phase-section.post-phase { background: #eaf3fb; border-color: #6ba0d4; border-left: 5px solid #1a3a5c; }
+
+    .phase-header {
+      font-weight: 700;
+      font-size: 42px;
+      margin: 0 0 10px 0;
+      letter-spacing: 0.5px;
+    }
+    .phase-section.pre-phase  .phase-header { color: #5a6470; }
+    .phase-section.post-phase .phase-header { color: #0c2440; }
+
+    /* 静脈カード */
+    .vein-card {
+      background: #fff;
+      border: 1px solid #d6dde6;
+      border-radius: 6px;
+      padding: 14px 10px;
+      margin-bottom: 8px;
+    }
+    .vein-card:last-child { margin-bottom: 0; }
+
+    .vein-name {
+      font-size: 42px;
+      font-weight: 700;
+      color: #1a3a5c;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #e1e6ec;
+    }
+
+    /* 入力フィールド（ラベル上・入力欄下の縦並び・左寄せ） */
+    .field {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      margin-top: 14px;
+    }
+    .field:first-of-type { margin-top: 0; }
+
+    .field label {
+      font-size: 39px;
+      font-weight: 600;
+      color: #5a6470;
+      text-align: left;
+      letter-spacing: 0.3px;
+    }
+    .phase-section.post-phase .field label { color: #0c2440; }
+
+    .field input {
+      width: 25%;
+      min-width: 110px;
+      border: 1px solid #c8d2dc;
+      border-radius: 5px;
+      padding: 14px 12px;
+      font-size: 42px;
+      text-align: right;
+      font-family: "SF Mono", Menlo, monospace;
+      background: #fff;
+    }
+    .field input:focus {
+      outline: 2px solid #2c6ba0;
+      outline-offset: -1px;
+      border-color: transparent;
+    }
+    .phase-section.post-phase .field input { border-color: #6ba0d4; font-weight: 600; }
+    .phase-section.post-phase .field input:focus { outline-color: #1a3a5c; }
+
+    /* ボタン */
+    .button-row {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    button {
+      padding: 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 32px;
+      min-height: 70px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    button.primary   { flex: 2; background: #2c6ba0; color: #fff; order: 0; }
+    button.primary:hover    { background: #1f5380; }
+    button.primary:disabled { background: #9bb3c8; cursor: not-allowed; }
+    button.secondary { flex: 1; background: #e6ebf0; color: #1a3a5c; order: 1; }
+    button.secondary:hover  { background: #d6dde6; }
+    button.ghost     { width: 100%; order: 2; background: transparent; color: #667; text-decoration: underline; font-size: 26px; min-height: 54px; }
+
+    /* 結果表示 */
+    .result-card { display: none; }
+    .result-card.visible { display: block; }
+
+    .conclusion-banner {
+      padding: 22px 16px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 60px;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+    .conclusion-banner.surgical    { background: #fff4e6; color: #a14a00; border-left: 6px solid #e08800; }
+    .conclusion-banner.medical     { background: #e8f4ec; color: #1a6b3a; border-left: 6px solid #2a9d5f; }
+    .conclusion-banner.inconclusive{ background: #fbe7e7; color: #8b2828; border-left: 6px solid #c93a3a; }
+    .conclusion-banner.borderline  { background: #fff8e0; color: #7a5a00; border-left: 6px solid #e0b000; }
+
+    .point2-notice {
+      background: #fffbea;
+      border: 1px solid #e8d790;
+      border-left: 4px solid #d4a200;
+      border-radius: 6px;
+      padding: 18px 14px;
+      margin-bottom: 16px;
+      font-size: 52px;
+      line-height: 1.8;
+      color: #5a4500;
+    }
+    .point2-notice .label {
+      display: inline-block;
+      background: #d4a200;
+      color: #fff;
+      font-size: 44px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 3px;
+      margin-right: 8px;
+      margin-bottom: 6px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .metric {
+      background: #f7f9fc;
+      padding: 18px 20px;
+      border-radius: 6px;
+      border-left: 4px solid #2c6ba0;
+    }
+    .metric .label { font-size: 34px; color: #667; margin-bottom: 6px; }
+    .metric .value {
+      font-size: 56px;
+      font-weight: 700;
+      color: #1a3a5c;
+      font-family: "SF Mono", Menlo, monospace;
+    }
+    .metric.ok   .value { color: #1a6b3a; }
+    .metric.ng   .value { color: #8b2828; }
+    .metric.warn { border-left-color: #e0b000; }
+    .metric.warn .value { color: #7a5a00; }
+
+    .reasoning-heading {
+      font-size: 45px;
+      color: #1a3a5c;
+    }
+    .reasoning-text {
+      background: #fafbfc;
+      border: 1px solid #e1e6ec;
+      border-radius: 6px;
+      padding: 18px 14px;
+      font-size: 39px;
+      line-height: 1.85;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #2a3340;
+    }
+
+    .errors {
+      background: #fbe7e7;
+      color: #8b2828;
+      padding: 14px 12px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      display: none;
+      font-size: 26px;
+    }
+    .errors.visible { display: block; }
+    .errors ul { margin: 6px 0 0 0; padding-left: 24px; }
+
+    .disclaimer {
+      font-size: 22px;
+      color: #889;
+      margin-top: 14px;
+      padding: 14px 10px;
+      border: 1px dashed #c8d2dc;
+      border-radius: 6px;
+      line-height: 1.75;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AVS判定ツール</h1>
+    <div class="subtitle">副腎静脈サンプリング（ACTH負荷前/後）の結果を入力し、SI・LR・CSI を自動計算して手術適応を判定します。</div>
+
+    <div class="card">
+      <h2>採血データ入力</h2>
+
+      <!-- ===== ACTH負荷前 ===== -->
+      <div class="phase-section pre-phase">
+        <div class="phase-header">ACTH負荷前</div>
+
+        <div class="vein-card">
+          <div class="vein-name">左副腎静脈 (LAV)</div>
+          <div class="field">
+            <label for="LAV_pre_cortisol">コルチゾール（CS）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_pre_cortisol">
+          </div>
+          <div class="field">
+            <label for="LAV_pre_aldosterone">アルドステロン（PAC）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_pre_aldosterone">
+          </div>
+        </div>
+
+        <div class="vein-card">
+          <div class="vein-name">右副腎静脈 (RAV)</div>
+          <div class="field">
+            <label for="RAV_pre_cortisol">コルチゾール（CS）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_pre_cortisol">
+          </div>
+          <div class="field">
+            <label for="RAV_pre_aldosterone">アルドステロン（PAC）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_pre_aldosterone">
+          </div>
+        </div>
+
+        <div class="vein-card">
+          <div class="vein-name">下位下大静脈 (lower IVC)</div>
+          <div class="field">
+            <label for="lowerIVC_pre_cortisol">コルチゾール（CS）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_pre_cortisol">
+          </div>
+          <div class="field">
+            <label for="lowerIVC_pre_aldosterone">アルドステロン（PAC）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_pre_aldosterone">
+          </div>
+        </div>
+
+        <div class="vein-card">
+          <div class="vein-name">上位下大静脈 (upper IVC)</div>
+          <div class="field">
+            <label for="upperIVC_pre_cortisol">コルチゾール（CS）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_pre_cortisol">
+          </div>
+          <div class="field">
+            <label for="upperIVC_pre_aldosterone">アルドステロン（PAC）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_pre_aldosterone">
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== ACTH負荷後 ===== -->
+      <div class="phase-section post-phase">
+        <div class="phase-header">ACTH負荷後</div>
+
+        <div class="vein-card">
+          <div class="vein-name">左副腎静脈 (LAV)</div>
+          <div class="field">
+            <label for="LAV_post_cortisol">コルチゾール（CS）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_post_cortisol">
+          </div>
+          <div class="field">
+            <label for="LAV_post_aldosterone">アルドステロン（PAC）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_post_aldosterone">
+          </div>
+        </div>
+
+        <div class="vein-card">
+          <div class="vein-name">右副腎静脈 (RAV)</div>
+          <div class="field">
+            <label for="RAV_post_cortisol">コルチゾール（CS）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_post_cortisol">
+          </div>
+          <div class="field">
+            <label for="RAV_post_aldosterone">アルドステロン（PAC）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_post_aldosterone">
+          </div>
+        </div>
+
+        <div class="vein-card">
+          <div class="vein-name">下位下大静脈 (lower IVC)</div>
+          <div class="field">
+            <label for="lowerIVC_post_cortisol">コルチゾール（CS）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_post_cortisol">
+          </div>
+          <div class="field">
+            <label for="lowerIVC_post_aldosterone">アルドステロン（PAC）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_post_aldosterone">
+          </div>
+        </div>
+
+        <div class="vein-card">
+          <div class="vein-name">上位下大静脈 (upper IVC)</div>
+          <div class="field">
+            <label for="upperIVC_post_cortisol">コルチゾール（CS）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_post_cortisol">
+          </div>
+          <div class="field">
+            <label for="upperIVC_post_aldosterone">アルドステロン（PAC）</label>
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_post_aldosterone">
+          </div>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button class="primary" id="calc-btn" onclick="onCalculate()">判定する</button>
+        <button class="secondary" onclick="onReset()">クリア</button>
+        <button class="ghost" id="sample-btn" onclick="onFillSample()">サンプル値を入力する</button>
+      </div>
+      <div id="sample-label" style="display:none; font-size:28px; color:#667; margin-top:10px; padding: 0 4px;"></div>
+    </div>
+
+    <div id="errors" class="errors"></div>
+
+    <div id="result" class="card result-card">
+      <h2>判定結果</h2>
+      <div id="conclusion" class="conclusion-banner"></div>
+      <div id="point2-notice" class="point2-notice" style="display:none;"></div>
+      <div class="summary-grid" id="summary-grid"></div>
+      <div style="margin: 14px 0 8px 0;">
+        <strong class="reasoning-heading">判定根拠</strong>
+      </div>
+      <div class="reasoning-text" id="reasoning"></div>
+    </div>
+
+    <div class="disclaimer">
+      ※ 本ツールは臨床判断の補助を目的としており、最終的な治療方針は担当医師が患者の全体像（画像所見、症状、合併症、年齢等）を踏まえて決定してください。<br>
+      ※ 判定基準: SI（負荷前≥2.0 / 負荷後≥5.0）、LR（負荷後 ≥4.0 片側性 / 2.0〜4.0 境界域 / &lt;2.0 両側性）。参照IVC は下位下大静脈。CSI は参考値として表示のみ。<br>
+      ※ 採血データはブラウザ内で計算し、このツールによる外部送信や保存はありません。
+    </div>
+  </div>
+
+<script>
+const SI_THRESHOLD_PRE  = 2.0;
+const SI_THRESHOLD_POST = 5.0;
+const LR_THRESHOLD_POST = 4.0;   // 片側性カットオフ
+const LR_BORDERZONE_LOW = 2.0;   // 境界域下限（2.0 ≤ LR < 4.0 → 総合判定を要する）
+
+// Point2 ガイダンス（境界域時に提示）— 原発性アルドステロン症診療ガイドラインより
+const POINT2_GUIDANCE =
+  'Point: ACTH負荷後LRが境界域（2-4）である場合、ACTH負荷前後あるいは判定基準間で局在判定が乖離した場合は、' +
+  'CR<1、副腎静脈血中PACおよび臨床所見（低カリウム血症、副腎CT所見、年齢など）を考慮して、総合的に局在判定する（原発性アルドステロン症診療ガイドライン2021）';
+
+function validateInput(data) {
+  const veins = ['LAV', 'RAV', 'lowerIVC', 'upperIVC'];
+  const phases = ['pre', 'post'];
+  const hormones = ['cortisol', 'aldosterone'];
+  const errors = [];
+
+  veins.forEach(v => {
+    if (!data[v]) { errors.push(`${v}のデータが欠落しています`); return; }
+    phases.forEach(p => {
+      if (!data[v][p]) { errors.push(`${v}.${p}が欠落しています`); return; }
+      hormones.forEach(h => {
+        const val = data[v][p][h];
+        if (val === undefined || val === null || val === '') {
+          errors.push(`${v}.${p}.${h}が未入力です`);
+        } else if (isNaN(Number(val))) {
+          errors.push(`${v}.${p}.${h}が数値ではありません`);
+        } else if (Number(val) <= 0) {
+          errors.push(`${v}.${p}.${h}は正の値である必要があります`);
+        }
+      });
+    });
+  });
+
+  return errors;
+}
+
+// ============================================================================
+// メイン計算ロジック
+// ============================================================================
+function calculateAVS(data) {
+  // 入力検証
+  const errors = validateInput(data);
+  if (errors.length > 0) {
+    return { ok: false, errors: errors };
+  }
+
+  // 数値化
+  const num = {};
+  ['LAV', 'RAV', 'lowerIVC', 'upperIVC'].forEach(v => {
+    num[v] = {
+      pre:  { cortisol: Number(data[v].pre.cortisol),  aldosterone: Number(data[v].pre.aldosterone) },
+      post: { cortisol: Number(data[v].post.cortisol), aldosterone: Number(data[v].post.aldosterone) }
+    };
+  });
+
+  // 参照IVC（下位下大静脈）
+  const refIVC = num.lowerIVC;
+
+  // ---- SI (Selectivity Index) ----
+  const SI = {
+    LAV_pre:  num.LAV.pre.cortisol  / refIVC.pre.cortisol,
+    LAV_post: num.LAV.post.cortisol / refIVC.post.cortisol,
+    RAV_pre:  num.RAV.pre.cortisol  / refIVC.pre.cortisol,
+    RAV_post: num.RAV.post.cortisol / refIVC.post.cortisol
+  };
+  const samplingSuccess = {
+    LAV_pre:  SI.LAV_pre  >= SI_THRESHOLD_PRE,
+    LAV_post: SI.LAV_post >= SI_THRESHOLD_POST,
+    RAV_pre:  SI.RAV_pre  >= SI_THRESHOLD_PRE,
+    RAV_post: SI.RAV_post >= SI_THRESHOLD_POST
+  };
+  // 判定は負荷後SIで行う
+  const bilateralSuccess = samplingSuccess.LAV_post && samplingSuccess.RAV_post;
+
+  // ---- A/C 比（コルチゾル補正アルドステロン） ----
+  const AC = {
+    LAV_pre:  num.LAV.pre.aldosterone  / num.LAV.pre.cortisol,
+    LAV_post: num.LAV.post.aldosterone / num.LAV.post.cortisol,
+    RAV_pre:  num.RAV.pre.aldosterone  / num.RAV.pre.cortisol,
+    RAV_post: num.RAV.post.aldosterone / num.RAV.post.cortisol,
+    IVC_pre:  refIVC.pre.aldosterone   / refIVC.pre.cortisol,
+    IVC_post: refIVC.post.aldosterone  / refIVC.post.cortisol
+  };
+
+  // ---- LR (Lateralized Ratio, 負荷後) ----
+  const dominantSide = AC.LAV_post >= AC.RAV_post ? 'left' : 'right';
+  const dominantAC    = Math.max(AC.LAV_post, AC.RAV_post);
+  const nonDominantAC = Math.min(AC.LAV_post, AC.RAV_post);
+  const LR_post = dominantAC / nonDominantAC;
+  const lateralized = LR_post >= LR_THRESHOLD_POST;
+  const borderline  = LR_post >= LR_BORDERZONE_LOW && LR_post < LR_THRESHOLD_POST;
+
+  // ---- CSI (Contralateral Suppression Index, 参考値) ----
+  const CSI_post = nonDominantAC / AC.IVC_post;
+
+  // ---- 結論 ----
+  let conclusion;
+  let conclusionLabel;
+  if (!bilateralSuccess) {
+    conclusion = '採血失敗（SI不十分）→ 判定不能。再検査を検討。';
+    conclusionLabel = 'inconclusive';
+  } else if (lateralized) {
+    const sideJP = dominantSide === 'left' ? '左' : '右';
+    conclusion = `${sideJP}片側性アルドステロン症 → 手術適応（${sideJP}副腎摘出術を検討）`;
+    conclusionLabel = 'surgical';
+  } else if (borderline) {
+    const sideJP = dominantSide === 'left' ? '左' : '右';
+    conclusion = `境界域（LR ${LR_BORDERZONE_LOW}〜${LR_THRESHOLD_POST}）→ ${sideJP}側優位だが総合的な局在判定を要する`;
+    conclusionLabel = 'borderline';
+  } else {
+    conclusion = '両側性アルドステロン症 → 内科的治療（MR拮抗薬）';
+    conclusionLabel = 'medical';
+  }
+
+  // ---- 判定根拠テキスト ----
+  const fmt = (n) => Number(n).toFixed(2);
+  const reasoning = [];
+  reasoning.push('【SI判定（採血成功評価）】');
+  reasoning.push(`カットオフ: 負荷前 ≥${SI_THRESHOLD_PRE} / 負荷後 ≥${SI_THRESHOLD_POST}（参照: 下位下大静脈）`);
+  reasoning.push(`左副腎静脈: 負荷前SI=${fmt(SI.LAV_pre)} (${samplingSuccess.LAV_pre  ? '成功' : '失敗'}) / 負荷後SI=${fmt(SI.LAV_post)} (${samplingSuccess.LAV_post ? '成功' : '失敗'})`);
+  reasoning.push(`右副腎静脈: 負荷前SI=${fmt(SI.RAV_pre)} (${samplingSuccess.RAV_pre  ? '成功' : '失敗'}) / 負荷後SI=${fmt(SI.RAV_post)} (${samplingSuccess.RAV_post ? '成功' : '失敗'})`);
+  reasoning.push('');
+  reasoning.push('【A/C比（ACTH負荷後）】');
+  reasoning.push(`左副腎静脈 A/C = ${fmt(AC.LAV_post)}`);
+  reasoning.push(`右副腎静脈 A/C = ${fmt(AC.RAV_post)}`);
+  reasoning.push(`IVC        A/C = ${fmt(AC.IVC_post)}`);
+  reasoning.push('');
+  reasoning.push('【LR判定（左右差評価, ACTH負荷後）】');
+  reasoning.push(`カットオフ: ≥${LR_THRESHOLD_POST}（片側性）/ ${LR_BORDERZONE_LOW}〜${LR_THRESHOLD_POST}（境界域）/ <${LR_BORDERZONE_LOW}（両側性）`);
+  reasoning.push(`優位側: ${dominantSide === 'left' ? '左' : '右'}副腎静脈`);
+  reasoning.push(`LR = ${fmt(dominantAC)} / ${fmt(nonDominantAC)} = ${fmt(LR_post)}`);
+  reasoning.push(`→ ${lateralized ? '片側性' : borderline ? '境界域' : '両側性'}`);
+  reasoning.push('');
+  reasoning.push('【CSI（対側抑制指数, 参考値・判定には用いない）】');
+  reasoning.push(`CSI = ${fmt(nonDominantAC)} / ${fmt(AC.IVC_post)} = ${fmt(CSI_post)}`);
+  reasoning.push(`→ ${CSI_post < 1.0 ? '対側抑制あり（片側性を支持）' : '対側抑制なし'}`);
+  if (borderline) {
+    reasoning.push('');
+    reasoning.push('【境界域時のガイダンス】');
+    reasoning.push(POINT2_GUIDANCE);
+  }
+  reasoning.push('');
+  reasoning.push(`【結論】${conclusion}`);
+
+  return {
+    ok: true,
+    SI: SI,
+    samplingSuccess: samplingSuccess,
+    bilateralSuccess: bilateralSuccess,
+    AC: AC,
+    LR_post: LR_post,
+    CSI_post: CSI_post,
+    dominantSide: dominantSide,
+    lateralized: lateralized,
+    borderline: borderline,
+    point2Guidance: borderline ? POINT2_GUIDANCE : null,
+    conclusion: conclusion,
+    conclusionLabel: conclusionLabel,
+    reasoning: reasoning.join('\n')
+  };
+}
+
+function getInput() {
+  function n(id) { return document.getElementById(id).value; }
+  return {
+    LAV:      { pre: { cortisol: n('LAV_pre_cortisol'),       aldosterone: n('LAV_pre_aldosterone') },
+                post:{ cortisol: n('LAV_post_cortisol'),      aldosterone: n('LAV_post_aldosterone') } },
+    RAV:      { pre: { cortisol: n('RAV_pre_cortisol'),       aldosterone: n('RAV_pre_aldosterone') },
+                post:{ cortisol: n('RAV_post_cortisol'),      aldosterone: n('RAV_post_aldosterone') } },
+    lowerIVC: { pre: { cortisol: n('lowerIVC_pre_cortisol'),  aldosterone: n('lowerIVC_pre_aldosterone') },
+                post:{ cortisol: n('lowerIVC_post_cortisol'), aldosterone: n('lowerIVC_post_aldosterone') } },
+    upperIVC: { pre: { cortisol: n('upperIVC_pre_cortisol'),  aldosterone: n('upperIVC_pre_aldosterone') },
+                post:{ cortisol: n('upperIVC_post_cortisol'), aldosterone: n('upperIVC_post_aldosterone') } }
+  };
+}
+
+function onCalculate() {
+  document.getElementById('errors').classList.remove('visible');
+  document.getElementById('result').classList.remove('visible');
+  onResult(calculateAVS(getInput()));
+}
+
+function onResult(res) {
+  if (!res.ok) {
+    const errorBox = document.getElementById('errors');
+    errorBox.innerHTML = '<strong>入力エラー:</strong><ul>' +
+      res.errors.map(e => '<li>' + e + '</li>').join('') + '</ul>';
+    errorBox.classList.add('visible');
+    return;
+  }
+
+  // Conclusion banner
+  const conclusion = document.getElementById('conclusion');
+  conclusion.className = 'conclusion-banner ' + res.conclusionLabel;
+  conclusion.textContent = res.conclusion;
+
+  // Point2 notice (境界域時のみ)
+  const point2El = document.getElementById('point2-notice');
+  if (res.point2Guidance) {
+    point2El.innerHTML = '<span class="label">Point</span>' +
+      res.point2Guidance.replace(/^Point2:\s*/, '');
+    point2El.style.display = 'block';
+  } else {
+    point2El.style.display = 'none';
+    point2El.innerHTML = '';
+  }
+
+  // Summary metrics
+  const fmt = (n) => Number(n).toFixed(2);
+  const grid = document.getElementById('summary-grid');
+  grid.innerHTML = '';
+  const lrMetric = res.lateralized
+    ? { label: 'LR (負荷後)', value: fmt(res.LR_post), ok: true }
+    : res.borderline
+      ? { label: 'LR (負荷後)', value: fmt(res.LR_post), warn: true }
+      : { label: 'LR (負荷後)', value: fmt(res.LR_post), ok: false };
+  const metrics = [
+    { label: 'SI 左副腎 (負荷後)', value: fmt(res.SI.LAV_post), ok: res.samplingSuccess.LAV_post },
+    { label: 'SI 右副腎 (負荷後)', value: fmt(res.SI.RAV_post), ok: res.samplingSuccess.RAV_post },
+    lrMetric,
+    { label: 'CSI (参考)',         value: fmt(res.CSI_post),     neutral: true }
+  ];
+  metrics.forEach(m => {
+    const div = document.createElement('div');
+    let cls = 'metric';
+    if (m.neutral)    cls += '';
+    else if (m.warn)  cls += ' warn';
+    else if (m.ok)    cls += ' ok';
+    else              cls += ' ng';
+    div.className = cls;
+    div.innerHTML = '<div class="label">' + m.label + '</div><div class="value">' + m.value + '</div>';
+    grid.appendChild(div);
+  });
+
+  // Reasoning
+  document.getElementById('reasoning').textContent = res.reasoning;
+  document.getElementById('result').classList.add('visible');
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function onReset() {
+  document.querySelectorAll('input').forEach(el => { if (el.id) el.value = ''; });
+  document.getElementById('result').classList.remove('visible');
+  document.getElementById('errors').classList.remove('visible');
+  // サンプルボタンを初期状態に戻す
+  _sampleIdx = 0;
+  document.getElementById('sample-btn').textContent = 'サンプル値を入力する';
+  const labelEl = document.getElementById('sample-label');
+  labelEl.style.display = 'none';
+  labelEl.textContent = '';
+}
+
+// 判定結果の違いを確認するためのサンプル値
+const SAMPLES = [
+  { label: '左片側性（手術適応）',
+    LAV_pre_cortisol: 200,  LAV_pre_aldosterone: 5000,  LAV_post_cortisol: 1400, LAV_post_aldosterone: 30000,
+    RAV_pre_cortisol: 150,  RAV_pre_aldosterone: 200,   RAV_post_cortisol: 1200, RAV_post_aldosterone: 600,
+    lowerIVC_pre_cortisol: 15, lowerIVC_pre_aldosterone: 150, lowerIVC_post_cortisol: 98,  lowerIVC_post_aldosterone: 250,
+    upperIVC_pre_cortisol: 16, upperIVC_pre_aldosterone: 160, upperIVC_post_cortisol: 100, upperIVC_post_aldosterone: 260 },
+  { label: '両側性（内科的治療）',
+    LAV_pre_cortisol: 200,  LAV_pre_aldosterone: 2000,  LAV_post_cortisol: 1400, LAV_post_aldosterone: 8000,
+    RAV_pre_cortisol: 180,  RAV_pre_aldosterone: 1800,  RAV_post_cortisol: 1300, RAV_post_aldosterone: 7200,
+    lowerIVC_pre_cortisol: 15, lowerIVC_pre_aldosterone: 150, lowerIVC_post_cortisol: 98,  lowerIVC_post_aldosterone: 250,
+    upperIVC_pre_cortisol: 16, upperIVC_pre_aldosterone: 160, upperIVC_post_cortisol: 100, upperIVC_post_aldosterone: 260 },
+  { label: '採血失敗（判定不能）',
+    LAV_pre_cortisol: 200,  LAV_pre_aldosterone: 5000,  LAV_post_cortisol: 1400, LAV_post_aldosterone: 30000,
+    RAV_pre_cortisol: 25,   RAV_pre_aldosterone: 200,   RAV_post_cortisol: 300,  RAV_post_aldosterone: 800,
+    lowerIVC_pre_cortisol: 15, lowerIVC_pre_aldosterone: 150, lowerIVC_post_cortisol: 98,  lowerIVC_post_aldosterone: 250,
+    upperIVC_pre_cortisol: 16, upperIVC_pre_aldosterone: 160, upperIVC_post_cortisol: 100, upperIVC_post_aldosterone: 260 },
+  { label: '境界域（総合判定要）',
+    LAV_pre_cortisol: 200,  LAV_pre_aldosterone: 3000,  LAV_post_cortisol: 1400, LAV_post_aldosterone: 12600,
+    RAV_pre_cortisol: 180,  RAV_pre_aldosterone: 1500,  RAV_post_cortisol: 1200, RAV_post_aldosterone: 3600,
+    lowerIVC_pre_cortisol: 15, lowerIVC_pre_aldosterone: 150, lowerIVC_post_cortisol: 98,  lowerIVC_post_aldosterone: 250,
+    upperIVC_pre_cortisol: 16, upperIVC_pre_aldosterone: 160, upperIVC_post_cortisol: 100, upperIVC_post_aldosterone: 260 }
+];
+let _sampleIdx = 0;
+
+function onFillSample() {
+  const s = SAMPLES[_sampleIdx];
+  // 値を入力
+  Object.keys(s).forEach(k => {
+    if (k !== 'label') document.getElementById(k).value = s[k];
+  });
+  // 現在のケース名を表示
+  const labelEl = document.getElementById('sample-label');
+  labelEl.textContent = '（サンプル：' + s.label + '）';
+  labelEl.style.display = 'block';
+  // インデックスを進める
+  _sampleIdx = (_sampleIdx + 1) % SAMPLES.length;
+  // ボタンテキストを変更
+  document.getElementById('sample-btn').textContent = '他のサンプル値を入力する';
+}
+</script>
+</body>
+</html>
