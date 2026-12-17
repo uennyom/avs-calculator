@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AVS判定ツール</title>
   <style>
     * { box-sizing: border-box; }
@@ -11,56 +11,67 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", "Yu Gothic", sans-serif;
       margin: 0;
-      padding: 8px 20px;
+      padding: clamp(0.875rem, 3vw, 2rem);
       background: #f5f7fa;
       color: #222;
+      line-height: 1.5;
     }
 
-    .container { max-width: 100%; padding: 0; }
+    .container { max-width: 66rem; margin-inline: auto; }
 
     h1 {
-      font-size: 57px;
-      margin: 0 0 6px 0;
+      font-size: clamp(1.625rem, 4vw, 2.25rem);
+      line-height: 1.25;
+      margin: 0 0 0.375rem;
       color: #1a3a5c;
     }
     .subtitle {
-      color: #667;
-      font-size: 36px;
-      margin-bottom: 14px;
-      line-height: 1.5;
+      max-width: 46rem;
+      color: #4f5d6d;
+      font-size: 0.9375rem;
+      margin-bottom: 1rem;
     }
 
     /* カード */
     .card {
       background: #fff;
-      border-radius: 6px;
-      padding: 16px 10px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-      margin-bottom: 8px;
+      border: 1px solid #dce4ed;
+      border-radius: 0.875rem;
+      padding: clamp(0.625rem, 2vw, 1.25rem);
+      margin-bottom: 0.875rem;
     }
     .card h2 {
-      font-size: 44px;
-      margin: 0 0 12px 0;
+      font-size: 1.25rem;
+      line-height: 1.35;
+      margin: 0 0 0.75rem;
       color: #1a3a5c;
-      border-left: 4px solid #2c6ba0;
-      padding-left: 10px;
     }
 
+    .input-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0 0.75rem;
+      margin-bottom: 0.375rem;
+    }
+    .input-toolbar h2 { margin: 0; }
+    .sample-label { color: #4f5d6d; font-size: 0.875rem; margin-bottom: 0.625rem; }
+
     /* フェーズセクション */
+    .phases { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
     .phase-section {
-      border-radius: 6px;
-      padding: 12px 8px;
-      margin-bottom: 10px;
+      border-radius: 0.625rem;
+      padding: 0.625rem;
       border: 1px solid;
     }
     .phase-section.pre-phase  { background: #f6f7f9; border-color: #dde2e8; }
-    .phase-section.post-phase { background: #eaf3fb; border-color: #6ba0d4; border-left: 5px solid #1a3a5c; }
+    .phase-section.post-phase { background: #eaf3fb; border-color: #89add1; }
 
     .phase-header {
       font-weight: 700;
-      font-size: 42px;
-      margin: 0 0 10px 0;
-      letter-spacing: 0.5px;
+      font-size: 1.0625rem;
+      margin: 0 0 0.5rem;
     }
     .phase-section.pre-phase  .phase-header { color: #5a6470; }
     .phase-section.post-phase .phase-header { color: #0c2440; }
@@ -69,94 +80,104 @@
     .vein-card {
       background: #fff;
       border: 1px solid #d6dde6;
-      border-radius: 6px;
-      padding: 14px 10px;
-      margin-bottom: 8px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: end;
+      gap: 0.375rem 0.5rem;
+      border-radius: 0.5rem;
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
     }
     .vein-card:last-child { margin-bottom: 0; }
 
     .vein-name {
-      font-size: 42px;
+      grid-column: 1 / -1;
+      font-size: 0.9375rem;
       font-weight: 700;
       color: #1a3a5c;
-      padding-bottom: 8px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid #e1e6ec;
+      margin: 0;
     }
 
-    /* 入力フィールド（ラベル上・入力欄下の縦並び・左寄せ） */
+    /* 同じ静脈の2項目を横に並べる */
     .field {
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
-      gap: 6px;
-      margin-top: 14px;
+      min-width: 0;
+      gap: 0.25rem;
     }
-    .field:first-of-type { margin-top: 0; }
 
     .field label {
-      font-size: 39px;
+      font-size: 0.8125rem;
       font-weight: 600;
       color: #5a6470;
-      text-align: left;
-      letter-spacing: 0.3px;
+      line-height: 1.35;
     }
     .phase-section.post-phase .field label { color: #0c2440; }
 
     .field input {
-      width: 25%;
-      min-width: 110px;
-      border: 1px solid #c8d2dc;
-      border-radius: 5px;
-      padding: 14px 12px;
-      font-size: 42px;
+      width: 100%;
+      min-height: 2.75rem;
+      border: 1px solid #869ab1;
+      border-radius: 0.375rem;
+      padding: 0.375rem 0.5rem;
+      font-size: 1.0625rem;
       text-align: right;
-      font-family: "SF Mono", Menlo, monospace;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
       background: #fff;
+      color: #172a3e;
     }
     .field input:focus {
       outline: 2px solid #2c6ba0;
       outline-offset: -1px;
       border-color: transparent;
     }
-    .phase-section.post-phase .field input { border-color: #6ba0d4; font-weight: 600; }
+    .phase-section.post-phase .field input { border-color: #7499be; }
     .phase-section.post-phase .field input:focus { outline-color: #1a3a5c; }
 
     /* ボタン */
     .button-row {
-      display: flex;
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 0.5rem;
+      margin-top: 0.875rem;
     }
     button {
-      padding: 20px;
+      padding: 0.625rem 0.75rem;
       border: none;
-      border-radius: 6px;
-      font-size: 32px;
-      min-height: 70px;
+      border-radius: 0.5rem;
+      font: inherit;
+      min-height: 3rem;
       cursor: pointer;
       font-weight: 600;
       transition: background 0.15s;
     }
-    button.primary   { flex: 2; background: #2c6ba0; color: #fff; order: 0; }
+    button:focus-visible { outline: 2px solid #2c6ba0; outline-offset: 2px; }
+    button.primary   { background: #2c6ba0; color: #fff; }
     button.primary:hover    { background: #1f5380; }
-    button.primary:disabled { background: #9bb3c8; cursor: not-allowed; }
-    button.secondary { flex: 1; background: #e6ebf0; color: #1a3a5c; order: 1; }
+    button.secondary { background: #e6edf5; color: #1a3a5c; }
     button.secondary:hover  { background: #d6dde6; }
-    button.ghost     { width: 100%; order: 2; background: transparent; color: #667; text-decoration: underline; font-size: 26px; min-height: 54px; }
+    button.ghost {
+      background: transparent;
+      color: #23557e;
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+      font-size: 0.875rem;
+      min-height: 2.75rem;
+      padding-inline: 0;
+      text-align: left;
+    }
 
     /* 結果表示 */
-    .result-card { display: none; }
+    .result-card { display: none; scroll-margin-top: 0.875rem; }
     .result-card.visible { display: block; }
 
     .conclusion-banner {
-      padding: 22px 16px;
-      border-radius: 6px;
+      padding: 0.75rem;
+      border-radius: 0.5rem;
       font-weight: 700;
-      font-size: 60px;
-      margin-bottom: 16px;
+      font-size: clamp(1.0625rem, 3vw, 1.375rem);
+      margin-bottom: 0.75rem;
       line-height: 1.5;
     }
     .conclusion-banner.surgical    { background: #fff4e6; color: #a14a00; border-left: 6px solid #e08800; }
@@ -168,43 +189,43 @@
       background: #fffbea;
       border: 1px solid #e8d790;
       border-left: 4px solid #d4a200;
-      border-radius: 6px;
-      padding: 18px 14px;
-      margin-bottom: 16px;
-      font-size: 52px;
-      line-height: 1.8;
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.9375rem;
+      line-height: 1.65;
       color: #5a4500;
     }
     .point2-notice .label {
       display: inline-block;
-      background: #d4a200;
-      color: #fff;
-      font-size: 44px;
+      background: #f1da87;
+      color: #4b3500;
+      font-size: 0.8125rem;
       font-weight: 700;
-      padding: 4px 12px;
-      border-radius: 3px;
-      margin-right: 8px;
-      margin-bottom: 6px;
+      padding: 0.125rem 0.375rem;
+      border-radius: 0.25rem;
+      margin-right: 0.375rem;
     }
 
     .summary-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      margin-bottom: 16px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 1rem;
     }
     .metric {
       background: #f7f9fc;
-      padding: 18px 20px;
-      border-radius: 6px;
+      padding: 0.625rem;
+      border-radius: 0.5rem;
       border-left: 4px solid #2c6ba0;
     }
-    .metric .label { font-size: 34px; color: #667; margin-bottom: 6px; }
+    .metric .label { font-size: 0.8125rem; color: #4f5d6d; margin-bottom: 0.125rem; }
     .metric .value {
-      font-size: 56px;
+      font-size: clamp(1.25rem, 4vw, 1.625rem);
       font-weight: 700;
       color: #1a3a5c;
       font-family: "SF Mono", Menlo, monospace;
+      overflow-wrap: anywhere;
     }
     .metric.ok   .value { color: #1a6b3a; }
     .metric.ng   .value { color: #8b2828; }
@@ -212,164 +233,173 @@
     .metric.warn .value { color: #7a5a00; }
 
     .reasoning-heading {
-      font-size: 45px;
+      font-size: 1rem;
       color: #1a3a5c;
+      margin: 0 0 0.375rem;
     }
     .reasoning-text {
       background: #fafbfc;
       border: 1px solid #e1e6ec;
-      border-radius: 6px;
-      padding: 18px 14px;
-      font-size: 39px;
-      line-height: 1.85;
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+      font-size: 0.875rem;
+      line-height: 1.7;
       white-space: pre-wrap;
-      word-break: break-word;
+      overflow-wrap: anywhere;
       color: #2a3340;
     }
 
     .errors {
       background: #fbe7e7;
       color: #8b2828;
-      padding: 14px 12px;
-      border-radius: 6px;
-      margin-bottom: 14px;
+      padding: 0.75rem;
+      border-radius: 0.5rem;
+      margin-bottom: 0.875rem;
       display: none;
-      font-size: 26px;
+      font-size: 0.875rem;
+      overflow-wrap: anywhere;
     }
     .errors.visible { display: block; }
-    .errors ul { margin: 6px 0 0 0; padding-left: 24px; }
+    .errors ul { margin: 0.375rem 0 0; padding-left: 1.25rem; }
 
     .disclaimer {
-      font-size: 22px;
-      color: #889;
-      margin-top: 14px;
-      padding: 14px 10px;
-      border: 1px dashed #c8d2dc;
-      border-radius: 6px;
+      font-size: 0.8125rem;
+      color: #4f5d6d;
+      padding: 0.75rem 0.25rem;
       line-height: 1.75;
+    }
+
+    @media (min-width: 48rem) {
+      .phases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .phase-section { padding: 0.75rem; }
+      .vein-card { padding: 0.625rem; }
+      .button-row { max-width: 24rem; margin-left: auto; }
+      .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
   </style>
 </head>
 <body>
-  <div class="container">
+  <main class="container">
     <h1>AVS判定ツール</h1>
     <div class="subtitle">副腎静脈サンプリング（ACTH負荷前/後）の結果を入力し、SI・LR・CSI を自動計算して手術適応を判定します。</div>
 
     <div class="card">
-      <h2>採血データ入力</h2>
-
-      <!-- ===== ACTH負荷前 ===== -->
-      <div class="phase-section pre-phase">
-        <div class="phase-header">ACTH負荷前</div>
-
-        <div class="vein-card">
-          <div class="vein-name">左副腎静脈 (LAV)</div>
-          <div class="field">
-            <label for="LAV_pre_cortisol">コルチゾール（CS）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_pre_cortisol">
-          </div>
-          <div class="field">
-            <label for="LAV_pre_aldosterone">アルドステロン（PAC）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_pre_aldosterone">
-          </div>
-        </div>
-
-        <div class="vein-card">
-          <div class="vein-name">右副腎静脈 (RAV)</div>
-          <div class="field">
-            <label for="RAV_pre_cortisol">コルチゾール（CS）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_pre_cortisol">
-          </div>
-          <div class="field">
-            <label for="RAV_pre_aldosterone">アルドステロン（PAC）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_pre_aldosterone">
-          </div>
-        </div>
-
-        <div class="vein-card">
-          <div class="vein-name">下位下大静脈 (lower IVC)</div>
-          <div class="field">
-            <label for="lowerIVC_pre_cortisol">コルチゾール（CS）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_pre_cortisol">
-          </div>
-          <div class="field">
-            <label for="lowerIVC_pre_aldosterone">アルドステロン（PAC）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_pre_aldosterone">
-          </div>
-        </div>
-
-        <div class="vein-card">
-          <div class="vein-name">上位下大静脈 (upper IVC)</div>
-          <div class="field">
-            <label for="upperIVC_pre_cortisol">コルチゾール（CS）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_pre_cortisol">
-          </div>
-          <div class="field">
-            <label for="upperIVC_pre_aldosterone">アルドステロン（PAC）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_pre_aldosterone">
-          </div>
-        </div>
+      <div class="input-toolbar">
+        <h2>採血データ入力</h2>
+        <button class="ghost" id="sample-btn" onclick="onFillSample()">サンプル値を入力する</button>
       </div>
+      <div class="sample-label" id="sample-label" style="display:none;"></div>
 
-      <!-- ===== ACTH負荷後 ===== -->
-      <div class="phase-section post-phase">
-        <div class="phase-header">ACTH負荷後</div>
+      <div class="phases">
+        <section class="phase-section pre-phase" aria-labelledby="pre-heading">
+          <h3 class="phase-header" id="pre-heading">ACTH負荷前</h3>
 
-        <div class="vein-card">
-          <div class="vein-name">左副腎静脈 (LAV)</div>
-          <div class="field">
-            <label for="LAV_post_cortisol">コルチゾール（CS）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_post_cortisol">
+          <div class="vein-card">
+            <h4 class="vein-name">左副腎静脈 (LAV)</h4>
+            <div class="field">
+              <label for="LAV_pre_cortisol">コルチゾール（CS）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_pre_cortisol">
+            </div>
+            <div class="field">
+              <label for="LAV_pre_aldosterone">アルドステロン（PAC）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_pre_aldosterone">
+            </div>
           </div>
-          <div class="field">
-            <label for="LAV_post_aldosterone">アルドステロン（PAC）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_post_aldosterone">
-          </div>
-        </div>
 
-        <div class="vein-card">
-          <div class="vein-name">右副腎静脈 (RAV)</div>
-          <div class="field">
-            <label for="RAV_post_cortisol">コルチゾール（CS）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_post_cortisol">
+          <div class="vein-card">
+            <h4 class="vein-name">右副腎静脈 (RAV)</h4>
+            <div class="field">
+              <label for="RAV_pre_cortisol">コルチゾール（CS）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_pre_cortisol">
+            </div>
+            <div class="field">
+              <label for="RAV_pre_aldosterone">アルドステロン（PAC）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_pre_aldosterone">
+            </div>
           </div>
-          <div class="field">
-            <label for="RAV_post_aldosterone">アルドステロン（PAC）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_post_aldosterone">
-          </div>
-        </div>
 
-        <div class="vein-card">
-          <div class="vein-name">下位下大静脈 (lower IVC)</div>
-          <div class="field">
-            <label for="lowerIVC_post_cortisol">コルチゾール（CS）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_post_cortisol">
+          <div class="vein-card">
+            <h4 class="vein-name">下位下大静脈 (lower IVC)</h4>
+            <div class="field">
+              <label for="lowerIVC_pre_cortisol">コルチゾール（CS）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_pre_cortisol">
+            </div>
+            <div class="field">
+              <label for="lowerIVC_pre_aldosterone">アルドステロン（PAC）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_pre_aldosterone">
+            </div>
           </div>
-          <div class="field">
-            <label for="lowerIVC_post_aldosterone">アルドステロン（PAC）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_post_aldosterone">
-          </div>
-        </div>
 
-        <div class="vein-card">
-          <div class="vein-name">上位下大静脈 (upper IVC)</div>
-          <div class="field">
-            <label for="upperIVC_post_cortisol">コルチゾール（CS）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_post_cortisol">
+          <div class="vein-card">
+            <h4 class="vein-name">上位下大静脈 (upper IVC)</h4>
+            <div class="field">
+              <label for="upperIVC_pre_cortisol">コルチゾール（CS）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_pre_cortisol">
+            </div>
+            <div class="field">
+              <label for="upperIVC_pre_aldosterone">アルドステロン（PAC）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_pre_aldosterone">
+            </div>
           </div>
-          <div class="field">
-            <label for="upperIVC_post_aldosterone">アルドステロン（PAC）</label>
-            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_post_aldosterone">
+        </section>
+
+        <section class="phase-section post-phase" aria-labelledby="post-heading">
+          <h3 class="phase-header" id="post-heading">ACTH負荷後</h3>
+
+          <div class="vein-card">
+            <h4 class="vein-name">左副腎静脈 (LAV)</h4>
+            <div class="field">
+              <label for="LAV_post_cortisol">コルチゾール（CS）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_post_cortisol">
+            </div>
+            <div class="field">
+              <label for="LAV_post_aldosterone">アルドステロン（PAC）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="LAV_post_aldosterone">
+            </div>
           </div>
-        </div>
+
+          <div class="vein-card">
+            <h4 class="vein-name">右副腎静脈 (RAV)</h4>
+            <div class="field">
+              <label for="RAV_post_cortisol">コルチゾール（CS）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_post_cortisol">
+            </div>
+            <div class="field">
+              <label for="RAV_post_aldosterone">アルドステロン（PAC）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="RAV_post_aldosterone">
+            </div>
+          </div>
+
+          <div class="vein-card">
+            <h4 class="vein-name">下位下大静脈 (lower IVC)</h4>
+            <div class="field">
+              <label for="lowerIVC_post_cortisol">コルチゾール（CS）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_post_cortisol">
+            </div>
+            <div class="field">
+              <label for="lowerIVC_post_aldosterone">アルドステロン（PAC）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="lowerIVC_post_aldosterone">
+            </div>
+          </div>
+
+          <div class="vein-card">
+            <h4 class="vein-name">上位下大静脈 (upper IVC)</h4>
+            <div class="field">
+              <label for="upperIVC_post_cortisol">コルチゾール（CS）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_post_cortisol">
+            </div>
+            <div class="field">
+              <label for="upperIVC_post_aldosterone">アルドステロン（PAC）</label>
+              <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" autocomplete="off" id="upperIVC_post_aldosterone">
+            </div>
+          </div>
+        </section>
       </div>
 
       <div class="button-row">
         <button class="primary" id="calc-btn" onclick="onCalculate()">判定する</button>
         <button class="secondary" onclick="onReset()">クリア</button>
-        <button class="ghost" id="sample-btn" onclick="onFillSample()">サンプル値を入力する</button>
       </div>
-      <div id="sample-label" style="display:none; font-size:28px; color:#667; margin-top:10px; padding: 0 4px;"></div>
     </div>
 
     <div id="errors" class="errors"></div>
@@ -377,11 +407,9 @@
     <div id="result" class="card result-card">
       <h2>判定結果</h2>
       <div id="conclusion" class="conclusion-banner"></div>
-      <div id="point2-notice" class="point2-notice" style="display:none;"></div>
       <div class="summary-grid" id="summary-grid"></div>
-      <div style="margin: 14px 0 8px 0;">
-        <strong class="reasoning-heading">判定根拠</strong>
-      </div>
+      <div id="point2-notice" class="point2-notice" style="display:none;"></div>
+      <h3 class="reasoning-heading">判定根拠</h3>
       <div class="reasoning-text" id="reasoning"></div>
     </div>
 
@@ -390,7 +418,7 @@
       ※ 判定基準: SI（負荷前≥2.0 / 負荷後≥5.0）、LR（負荷後 ≥4.0 片側性 / 2.0〜4.0 境界域 / &lt;2.0 両側性）。参照IVC は下位下大静脈。CSI は参考値として表示のみ。<br>
       ※ 採血データはブラウザ内で計算し、このツールによる外部送信や保存はありません。
     </div>
-  </div>
+  </main>
 
 <script>
 const SI_THRESHOLD_PRE  = 2.0;
